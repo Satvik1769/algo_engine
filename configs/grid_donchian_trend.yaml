@@ -1,0 +1,5 @@
+# Parameter grid for the Donchian trend strategy.
+grid:
+  strategy.params.entry_n: [55, 100, 150]
+  strategy.params.exit_n: [20, 40, 55]
+  strategy.params.trend: [100, 200]

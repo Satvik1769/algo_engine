@@ -1,0 +1,6 @@
+# Parameter grid for the RSI pullback (research runner).
+grid:
+  strategy.params.trend: [100, 150, 200]
+  strategy.params.rsi_period: [2, 3, 4]
+  strategy.params.entry_rsi: [5, 10, 15, 25]
+  strategy.params.exit_rsi: [60, 70, 80]
