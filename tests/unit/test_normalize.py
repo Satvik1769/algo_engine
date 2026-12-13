@@ -31,12 +31,29 @@ def test_clean_rows_pass_through_sorted():
 def test_rejects_with_reasons_and_does_not_repair():
     bad = raw(
         row(D1, o=0.0, h=0.0, l=0.0),               # zero prices
-        row(D2, o=np.nan),                          # null open
+        row(D2, h=np.nan),                          # null high
         row(D3, h=90.0),                            # high below low
     )
     bars, rep = normalize_bars(bad)
     assert bars.empty
     assert rep.reject_counts() == {"non_positive_price": 1, "null_price": 1, "high_below_low": 1}
+
+
+def test_null_open_is_filled_with_previous_close():
+    bars, rep = normalize_bars(raw(row(D1, o=np.nan)))  # prev close in the fixture is 99.0
+    assert list(bars["open"]) == [99.0] and rep.open_filled == 1 and rep.rejected.empty
+
+
+def test_null_open_without_usable_previous_close_is_rejected():
+    r = row(D1, o=np.nan)
+    r[-1] = np.nan
+    bars, rep = normalize_bars(raw(r))
+    assert bars.empty and rep.reject_counts() == {"null_price": 1}
+
+
+def test_null_open_filled_but_outside_high_low_is_rejected():
+    bars, rep = normalize_bars(raw(row(D1, o=np.nan, l=100.0)))  # prev close 99 < low 100
+    assert bars.empty and rep.open_filled == 1 and rep.reject_counts() == {"low_above_open_or_close": 1}
 
 
 def test_ohlc_inconsistency_rejected():

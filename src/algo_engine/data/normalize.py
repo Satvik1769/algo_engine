@@ -5,6 +5,8 @@ dropped silently), duplicates per (fin_code, trading_date) are resolved by a fix
 result is a canonical, unique, sorted bar table plus a DataQualityReport.
 
 Rules, in order:
+0. A NULL open is replaced by `last_day_close_price` (the previous close) when that is positive (user decision
+   2026-11-26, K19). The count is reported in `open_filled`; the row then goes through the checks below.
 1. Reject rows with null/non-positive open/high/low/close, or inconsistent OHLC
    (high < low, high < max(open, close), low > min(open, close)). Null volume is allowed.
 2. Among remaining rows for the same (fin_code, trading_date), keep the one with the latest
@@ -33,6 +35,7 @@ class DataQualityReport:
     rows_out: int = 0
     rejected: pd.DataFrame = field(default_factory=pd.DataFrame)  # raw rows + `reject_reason`
     duplicates_removed: int = 0
+    open_filled: int = 0
     conflicting_duplicate_dates: int = 0
     missing_dates: dict[int, list[date]] = field(default_factory=dict)
 
@@ -45,7 +48,7 @@ class DataQualityReport:
         missing = sum(len(v) for v in self.missing_dates.values())
         return (
             f"rows_in={self.rows_in} rows_out={self.rows_out} rejected={len(self.rejected)} "
-            f"{self.reject_counts()} duplicates_removed={self.duplicates_removed} "
+            f"{self.reject_counts()} open_filled={self.open_filled} duplicates_removed={self.duplicates_removed} "
             f"conflicting_duplicate_dates={self.conflicting_duplicate_dates} missing_dates={missing}"
         )
 
@@ -78,6 +81,9 @@ def normalize_bars(raw: pd.DataFrame) -> tuple[pd.DataFrame, DataQualityReport]:
         return pd.DataFrame(columns=BAR_COLUMNS), report
 
     df = raw.copy()
+    fill = df["open_price"].isna() & (df["last_day_close_price"] > 0)
+    df.loc[fill, "open_price"] = df.loc[fill, "last_day_close_price"]
+    report.open_filled = int(fill.sum())
     df["reject_reason"] = _reject_reasons(df)
     report.rejected = df[df["reject_reason"] != ""].reset_index(drop=True)
     valid = df[df["reject_reason"] == ""].drop(columns=["reject_reason"]).copy()

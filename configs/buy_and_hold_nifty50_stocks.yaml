@@ -1,0 +1,12 @@
+# Buy and hold the same 49 stocks (2% each, 49 positions, dividends included, no rebalancing): like-for-like baseline for the Donchian run.
+# Up to 10 positions of 10% of equity each.
+symbols: [100087, 100112, 100114, 100209, 100228, 100300, 100440, 100510, 100520, 100696, 100800, 100820, 105200, 108869, 112599, 124715, 132174, 132215, 132500, 132538, 132555, 132755, 132921, 200132, 205198, 211385, 217389, 100124, 100470, 107685, 111218, 100325, 100049, 100312, 100875, 132281, 132454, 132898, 219300, 222055, 100034, 100790, 218071, 100180, 100570, 100247, 100251, 252306, 132540]
+start: 2018-01-01
+end: 2026-11-25
+initial_capital: 1000000
+seed: 0
+strategy:
+  name: buy_and_hold
+  params: {}
+sizing: {position_pct: 0.02, reserve_pct: 0.02}
+risk: {max_open_positions: 49}
